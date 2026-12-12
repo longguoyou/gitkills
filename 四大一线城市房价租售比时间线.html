@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四大一线城市房价与租售比 · 年度时间线分析（2019–2025）</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273449; --line:#334155;
+    --txt:#e2e8f0; --sub:#94a3b8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    --bj:#e05656; --sh:#3b82f6; --gz:#22c55e; --sz:#f97316;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(160deg,#0b1120,#0f172a 40%,#111c33);
+    color:var(--txt); min-height:100vh; line-height:1.55;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px}
+  header h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+  header p{color:var(--sub);margin-top:8px;font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--sub)}
+  .chip b{color:var(--txt)}
+
+  /* 公式与区间 */
+  .formulas{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:22px 0}
+  .fcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .fcard h3{font-size:14px;color:var(--sub);font-weight:600;margin-bottom:10px}
+  .fcard .formula{font-size:16px;font-weight:700;background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .fcard .range{font-size:13.5px}
+  .tag-ok{color:var(--ok);font-weight:700}
+  .note{background:#1a2333;border-left:3px solid var(--warn);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--sub);margin-top:14px}
+  .note b{color:var(--txt)}
+
+  /* 时间线控件 */
+  .timeline{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin:22px 0}
+  .tl-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .tl-year{font-size:30px;font-weight:800}
+  .tl-year small{font-size:13px;color:var(--sub);font-weight:500;margin-left:8px}
+  .nav-btns{display:flex;gap:10px}
+  .nav-btns button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:18px;cursor:pointer;transition:.15s}
+  .nav-btns button:hover{background:#334155}
+  .nav-btns button:disabled{opacity:.35;cursor:not-allowed}
+  .track{position:relative;margin:22px 6px 8px}
+  .track .rail{position:absolute;top:13px;left:0;right:0;height:4px;background:var(--line);border-radius:4px}
+  .track .fill{position:absolute;top:13px;left:0;height:4px;background:linear-gradient(90deg,#3b82f6,#22c55e);border-radius:4px}
+  .nodes{display:flex;justify-content:space-between;position:relative}
+  .node{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;cursor:pointer;color:var(--sub)}
+  .node .dot{width:26px;height:26px;border-radius:50%;background:var(--panel2);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;transition:.15s}
+  .node .lbl{font-size:12px}
+  .node.active .dot{background:#3b82f6;border-color:#60a5fa;color:#fff;transform:scale(1.12)}
+  .node.active .lbl{color:var(--txt);font-weight:700}
+  .node:hover .dot{border-color:#60a5fa}
+  input[type=range]{width:100%;margin-top:16px;-webkit-appearance:none;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--line);border-radius:6px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#60a5fa;border:3px solid #fff;margin-top:-7px;cursor:pointer}
+  input[type=range]::-moz-range-track{height:6px;background:var(--line);border-radius:6px}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#60a5fa;border:3px solid #fff;cursor:pointer}
+
+  /* 城市卡片 */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:18px 0}
+  .ccard{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;overflow:hidden}
+  .ccard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cc)}
+  .cc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .cc-name{font-size:18px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .cc-dot{width:12px;height:12px;border-radius:50%;background:var(--cc)}
+  .big{font-size:26px;font-weight:800}
+  .big small{font-size:12px;color:var(--sub);font-weight:500}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px dashed var(--line);font-size:13.5px}
+  .row .k{color:var(--sub)}
+  .val{font-weight:700}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .pill.ok{background:rgba(34,197,94,.15);color:var(--ok)}
+  .pill.bad{background:rgba(239,68,68,.15);color:var(--bad)}
+  .pill.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+  .bar{height:7px;border-radius:6px;background:var(--panel2);margin-top:12px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:6px;background:var(--cc)}
+
+  /* 达标房价测算块 */
+  .tgt{margin-top:12px;background:#0b1220;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .tgt-head{font-size:12px;color:var(--sub);margin-bottom:6px}
+  .tgt-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12.5px}
+  .tgt-row .lab{color:var(--sub)}
+  .tgt-row .num{font-weight:700}
+  .drop{color:var(--bad);font-weight:700}
+  .drop small{color:var(--sub);font-weight:500}
+  .tgt-sub{font-size:11px;color:var(--sub);margin-top:6px;line-height:1.5}
+
+  /* 跌幅条形图 */
+  .drop-bars{display:grid;gap:16px;margin-top:8px}
+  .dbar{display:grid;grid-template-columns:54px 1fr 130px;align-items:center;gap:12px}
+  .dbar .nm{font-size:14px;font-weight:700}
+  .dbar .track2{height:22px;background:var(--panel2);border-radius:8px;overflow:hidden}
+  .dbar .track2 i{display:block;height:100%;border-radius:8px}
+  .dbar .val{font-size:13px;color:var(--sub);text-align:right}
+  .dbar .val b{color:var(--txt);font-size:14px}
+  @media(max-width:560px){.dbar{grid-template-columns:44px 1fr 104px;gap:8px}}
+
+  /* 图表 */
+  .chart-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:18px}
+  .chart-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+  .chart-head h3{font-size:16px}
+  .seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px}
+  .seg button{border:none;background:none;color:var(--sub);padding:6px 14px;border-radius:8px;font-size:13px;cursor:pointer}
+  .seg button.active{background:#3b82f6;color:#fff}
+  svg{width:100%;height:auto;display:block}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12.5px;color:var(--sub)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:12px;height:3px;border-radius:3px;display:inline-block}
+
+  /* 结论 */
+  .analysis{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:22px}
+  .analysis h3{font-size:17px;margin-bottom:12px}
+  .analysis ul{padding-left:18px;display:grid;gap:10px;font-size:14px;color:#cbd5e1}
+  .analysis b{color:var(--txt)}
+  .src{margin-top:22px;font-size:12px;color:var(--sub);line-height:1.7;border-top:1px solid var(--line);padding-top:16px}
+  @media(max-width:560px){
+    header h1{font-size:21px}
+    .tl-year{font-size:24px}
+    .node .lbl{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>四大一线城市房价 · 租售比与租金回报率时间线</h1>
+    <p>北京 · 上海 · 广州 · 深圳 ｜ 年度维度 2019–2025 ｜ 拖动时间线或点击年份节点查看各年指标与合理性判断</p>
+    <div class="meta">
+      <span class="chip">口径：二手住宅综合均价</span>
+      <span class="chip">房价单位：<b>元/㎡</b></span>
+      <span class="chip">租金单位：<b>元/㎡·月</b></span>
+      <span class="chip">数据更新：<b>2025 年度</b></span>
+    </div>
+  </header>
+
+  <!-- 公式与合理区间 -->
+  <section class="formulas">
+    <div class="fcard">
+      <h3>① 租售比（房价相对租金的倍数）</h3>
+      <div class="formula">租售比 = 房价(元/㎡) ÷ 月租金(元/㎡·月)</div>
+      <div class="range">合理区间：<span class="tag-ok">200 – 300 个月</span>（约 17–25 年收回租金成本）；&gt;300 表示房价相对租金偏高。</div>
+    </div>
+    <div class="fcard">
+      <h3>② 租金回报率（年租金 / 房价）</h3>
+      <div class="formula">回报率 = 月租金 × 12 ÷ 房屋总价</div>
+      <div class="range">合理区间：<span class="tag-ok">2.5% – 3.0%</span>；&lt;2.5% 表示出租收益偏低。</div>
+    </div>
+  </section>
+
+  <div class="note">
+    <b>口径换算提示：</b>两项指标存在恒等关系 —— 租售比(月) = 1200 ÷ 回报率(%)。严格换算下，200–300 个月对应回报率约 <b>4.0%–6.0%</b>，而 2.5%–3.0% 对应约 <b>400–480 个月</b>；题设两组合理区间口径并不完全闭合。本页按题设标准<b>并列展示、分别判定</b>，不强行统一。
+  </div>
+
+  <!-- 时间线 -->
+  <section class="timeline">
+    <div class="tl-top">
+      <div class="tl-year" id="tlYear">2025<small>当前所选年份</small></div>
+      <div class="nav-btns">
+        <button id="prevBtn" aria-label="上一年">‹</button>
+        <button id="nextBtn" aria-label="下一年">›</button>
+      </div>
+    </div>
+
+    <div class="track">
+      <div class="rail"></div>
+      <div class="fill" id="fill"></div>
+      <div class="nodes" id="nodes"></div>
+    </div>
+    <input type="range" id="slider" min="0" max="6" step="1" value="6">
+  </section>
+
+  <!-- 城市卡片 -->
+  <section class="grid" id="cards"></section>
+
+  <!-- 趋势图 -->
+  <section class="chart-box">
+    <div class="chart-head">
+      <h3 id="chartTitle">租金回报率走势（%）</h3>
+      <div class="seg">
+        <button id="segRet" class="active">回报率</button>
+        <button id="segRatio">租售比</button>
+      </div>
+    </div>
+    <svg id="chart" viewBox="0 0 1000 380" role="img"></svg>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- 达标所需跌幅 -->
+  <section class="chart-box">
+    <div class="chart-head">
+      <h3 id="dropTitle">降至合理区间所需房价跌幅（租金不变）</h3>
+      <div class="seg" id="dropSeg">
+        <button data-k="r25" class="active">回报率2.5%</button>
+        <button data-k="r30">回报率3.0%</button>
+        <button data-k="s300">租售比300月</button>
+        <button data-k="s200">租售比200月</button>
+      </div>
+    </div>
+    <div class="drop-bars" id="dropBars"></div>
+    <div class="tgt-sub" id="dropNote" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 分析结论 -->
+  <section class="analysis">
+    <h3>分析结论</h3>
+    <ul id="analysisList"></ul>
+  </section>
+
+  <div class="src">
+    <b>数据来源与说明：</b>房价与租金水平参考国家统计局 70 城价格指数、地方统计局/房地产主管部门公开成交均价，以及中指研究院、安居客、克而瑞、世联评估、开源证券、NIFD 等公开租赁与回报报告交叉整理；租金由回报率与房价按公式反推，保证指标自洽。官方部门逐城发布的多为价格指数与成交均价，租金回报率无官方年度序列，下表数值为机构口径综合测算，用于趋势与相对水平参考，不同机构口径存在差异，不构成投资建议。
+  </div>
+
+</div>
+
+<script>
+// ====== 数据（二手住宅综合口径）======
+// price=房价(元/㎡) rent=月租金(元/㎡·月) sale_ratio=租售比(月) return=回报率(%)
+const DATA = {
+  "北京": {color:"var(--bj)", hex:"#e05656", rows:[
+    {year:2019,price:58000,rent:77.3,sale_ratio:750,return:1.60},
+    {year:2020,price:57000,rent:78.4,sale_ratio:727,return:1.65},
+    {year:2021,price:56000,rent:79.3,sale_ratio:706,return:1.70},
+    {year:2022,price:57000,rent:80.8,sale_ratio:705,return:1.70},
+    {year:2023,price:54000,rent:74.2,sale_ratio:728,return:1.65},
+    {year:2024,price:50000,rent:62.5,sale_ratio:800,return:1.50},
+    {year:2025,price:46000,rent:58.3,sale_ratio:789,return:1.52}
+  ]},
+  "上海": {color:"var(--sh)", hex:"#3b82f6", rows:[
+    {year:2019,price:52000,rent:65.0,sale_ratio:800,return:1.50},
+    {year:2020,price:53000,rent:68.5,sale_ratio:774,return:1.55},
+    {year:2021,price:54000,rent:72.0,sale_ratio:750,return:1.60},
+    {year:2022,price:60000,rent:80.0,sale_ratio:750,return:1.60},
+    {year:2023,price:59000,rent:83.6,sale_ratio:706,return:1.70},
+    {year:2024,price:54000,rent:78.8,sale_ratio:685,return:1.75},
+    {year:2025,price:49000,rent:70.6,sale_ratio:694,return:1.73}
+  ]},
+  "广州": {color:"var(--gz)", hex:"#22c55e", rows:[
+    {year:2019,price:33000,rent:49.5,sale_ratio:667,return:1.80},
+    {year:2020,price:33000,rent:50.9,sale_ratio:648,return:1.85},
+    {year:2021,price:36000,rent:54.0,sale_ratio:667,return:1.80},
+    {year:2022,price:37000,rent:57.0,sale_ratio:649,return:1.85},
+    {year:2023,price:35000,rent:52.5,sale_ratio:667,return:1.80},
+    {year:2024,price:31000,rent:43.4,sale_ratio:714,return:1.68},
+    {year:2025,price:28000,rent:39.2,sale_ratio:714,return:1.68}
+  ]},
+  "深圳": {color:"var(--sz)", hex:"#f97316", rows:[
+    {year:2019,price:55000,rent:59.6,sale_ratio:923,return:1.30},
+    {year:2020,price:57000,rent:64.1,sale_ratio:889,return:1.35},
+    {year:2021,price:57000,rent:66.5,sale_ratio:857,return:1.40},
+    {year:2022,price:57700,rent:69.7,sale_ratio:828,return:1.45},
+    {year:2023,price:63000,rent:78.8,sale_ratio:799,return:1.50},
+    {year:2024,price:58000,rent:79.3,sale_ratio:731,return:1.64},
+    {year:2025,price:52000,rent:65.9,sale_ratio:789,return:1.52}
+  ]}
+};
+const YEARS = DATA["北京"].rows.map(r=>r.year);
+const CITY_NAMES = Object.keys(DATA);
+const state = { year: YEARS[YEARS.length-1], metric:"return", dropMetric:"r25" };
+
+// 达标房价测算：租金 R 不变，求落入合理区间所需房价 P* 与跌幅
+// 档位：r25 回报率2.5%(门槛) / r30 回报率3.0%(上沿) / s300 租售比300月(门槛) / s200 租售比200月(下沿)
+const TARGETS = {
+  r25:   {label:"回报率 2.5%（门槛）", desc:"回报率回到合理区间下沿"},
+  r30:   {label:"回报率 3.0%（上沿）", desc:"回报率达到合理区间上沿"},
+  s300:  {label:"租售比 300 月（门槛）", desc:"租售比回到合理区间上沿"},
+  s200:  {label:"租售比 200 月（下沿）", desc:"租售比达到合理区间下沿"}
+};
+function targetPrice(key, R){
+  if(key==="r25") return R*12/0.025;
+  if(key==="r30") return R*12/0.03;
+  if(key==="s300") return R*300;
+  return R*200;
+}
+function targetCalc(P, R){
+  const out={};
+  Object.keys(TARGETS).forEach(k=>{
+    const Pstar=targetPrice(k,R);
+    out[k]={price:Math.round(Pstar), drop:Math.max(0,(P-Pstar)/P*100)};
+  });
+  return out;
+}
+
+// ====== 判定 ======
+function ratioJudge(v){ // 租售比
+  if(v>=200 && v<=300) return {cls:"ok", txt:"合理"};
+  if(v>300) return {cls:"bad", txt:"偏高"};
+  return {cls:"warn", txt:"偏低"};
+}
+function returnJudge(v){ // 回报率
+  if(v>=2.5 && v<=3.0) return {cls:"ok", txt:"合理"};
+  if(v<2.5) return {cls:"bad", txt:"偏低"};
+  return {cls:"warn", txt:"偏高"};
+}
+
+// ====== 时间线节点 ======
+const nodesEl = document.getElementById("nodes");
+YEARS.forEach((y,i)=>{
+  const b=document.createElement("button");
+  b.className="node"; b.dataset.i=i;
+  b.innerHTML=`<span class="dot">${String(y).slice(2)}</span><span class="lbl">${y}</span>`;
+  b.onclick=()=>setYear(i);
+  nodesEl.appendChild(b);
+});
+function setYear(i){
+  state.year=YEARS[i];
+  render();
+}
+document.getElementById("prevBtn").onclick=()=>{let i=YEARS.indexOf(state.year); if(i>0)setYear(i-1)};
+document.getElementById("nextBtn").onclick=()=>{let i=YEARS.indexOf(state.year); if(i<YEARS.length-1)setYear(i+1)};
+document.getElementById("slider").oninput=e=>setYear(+e.target.value);
+
+// ====== 卡片渲染 ======
+function cardMaxPrice(){ return Math.max(...CITY_NAMES.map(c=>DATA[c].rows.find(r=>r.year===state.year).price)); }
+function renderCards(){
+  const wrap=document.getElementById("cards");
+  wrap.innerHTML="";
+  const maxP=cardMaxPrice();
+  CITY_NAMES.forEach(c=>{
+    const d=DATA[c], r=d.rows.find(x=>x.year===state.year);
+    const rj=ratioJudge(r.sale_ratio), rt=returnJudge(r.return);
+    const pct=Math.round(r.price/maxP*100);
+    const t=targetCalc(r.price, r.rent);
+    const tgtRows=Object.keys(TARGETS).map(k=>`
+      <div class="tgt-row">
+        <span class="lab">${TARGETS[k].label}</span>
+        <span class="num">≤${t[k].price.toLocaleString()} <span class="drop">跌 ${t[k].drop.toFixed(1)}%</span></span>
+      </div>`).join("");
+    const el=document.createElement("div");
+    el.className="ccard"; el.style.setProperty("--cc",d.hex);
+    el.innerHTML=`
+      <div class="cc-head">
+        <div class="cc-name"><span class="cc-dot"></span>${c}</div>
+      </div>
+      <div class="big">${r.price.toLocaleString()}<small> 元/㎡</small></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="row"><span class="k">月租金</span><span class="val">${r.rent} 元/㎡·月</span></div>
+      <div class="row"><span class="k">租售比</span><span><span class="val">${r.sale_ratio} 个月</span> <span class="pill ${rj.cls}">${rj.txt}</span></span></div>
+      <div class="row"><span class="k">租金回报率</span><span><span class="val">${r.return.toFixed(2)}%</span> <span class="pill ${rt.cls}">${rt.txt}</span></span></div>
+      <div class="tgt">
+        <div class="tgt-head">合理区间房价测算（租金不变）</div>
+        ${tgtRows}
+      </div>
+    `;
+    wrap.appendChild(el);
+  });
+}
+
+// ====== 趋势图 ======
+const svg=document.getElementById("chart");
+function metricMeta(){
+  if(state.metric==="return"){
+    return {title:"租金回报率走势（%）", unit:"%", okMin:2.5, okMax:3.0,
+      val:r=>r.return, min:1.0, max:3.2, step:0.5};
+  }
+  return {title:"租售比走势（月）", unit:"个月", okMin:200, okMax:300,
+    val:r=>r.sale_ratio, min:0, max:1000, step:200};
+}
+function renderChart(){
+  const m=metricMeta();
+  document.getElementById("chartTitle").textContent=m.title;
+  const W=1000,H=380, padL=70,padR=30,padT=30,padB=50;
+  const iw=W-padL-padR, ih=H-padT-padB;
+  const x=i=>padL+iw*i/(YEARS.length-1);
+  const y=v=>padT+ih-(v-m.min)/(m.max-m.min)*ih;
+
+  let g="";
+  // 合理区间带
+  const yOkTop=y(m.okMax), yOkBot=y(m.okMin);
+  g+=`<rect x="${padL}" y="${yOkTop}" width="${iw}" height="${yOkBot-yOkTop}" fill="rgba(34,197,94,.10)"/>`;
+  g+=`<line x1="${padL}" y1="${yOkTop}" x2="${W-padR}" y2="${yOkTop}" stroke="#22c55e" stroke-dasharray="5 5" stroke-width="1" opacity=".5"/>`;
+  g+=`<line x1="${padL}" y1="${yOkBot}" x2="${W-padR}" y2="${yOkBot}" stroke="#22c55e" stroke-dasharray="5 5" stroke-width="1" opacity=".5"/>`;
+  // 网格与Y轴刻度
+  for(let v=m.min; v<=m.max+1e-9; v+=m.step){
+    g+=`<line x1="${padL}" y1="${y(v)}" x2="${W-padR}" y2="${y(v)}" stroke="#334155" stroke-width="1"/>`;
+    g+=`<text x="${padL-10}" y="${y(v)+4}" text-anchor="end" fill="#94a3b8" font-size="12">${Math.round(v*100)/100}</text>`;
+  }
+  // X轴年份
+  YEARS.forEach((yy,i)=>{
+    g+=`<text x="${x(i)}" y="${H-18}" text-anchor="middle" fill="#94a3b8" font-size="12">${yy}</text>`;
+  });
+  // 当前年份竖线
+  const ci=YEARS.indexOf(state.year);
+  g+=`<line x1="${x(ci)}" y1="${padT}" x2="${x(ci)}" y2="${padT+ih}" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+
+  // 折线
+  CITY_NAMES.forEach(c=>{
+    const d=DATA[c];
+    const pts=d.rows.map((r,i)=>`${x(i)},${y(m.val(r))}`).join(" ");
+    g+=`<polyline points="${pts}" fill="none" stroke="${d.hex}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    d.rows.forEach((r,i)=>{
+      const active=i===ci;
+      g+=`<circle cx="${x(i)}" cy="${y(m.val(r))}" r="${active?6:4}" fill="${d.hex}" stroke="#0f172a" stroke-width="2"/>`;
+    });
+  });
+  svg.innerHTML=g;
+
+  // 图例
+  const lg=document.getElementById("legend");
+  lg.innerHTML=`<span><i style="background:#22c55e"></i>合理区间 ${m.okMin}–${m.okMax} ${m.unit}</span>`+
+    CITY_NAMES.map(c=>`<span><i style="background:${DATA[c].hex}"></i>${c}</span>`).join("");
+}
+
+// ====== 达标跌幅条形图 ======
+function renderDropChart(){
+  const k=state.dropMetric;
+  const rows=CITY_NAMES.map(c=>{
+    const r=DATA[c].rows.find(x=>x.year===state.year);
+    const t=targetCalc(r.price,r.rent)[k];
+    return {c, hex:DATA[c].hex, price:r.price, ...t};
+  });
+  const maxDrop=Math.max(...rows.map(d=>d.drop),1);
+  const wrap=document.getElementById("dropBars");
+  wrap.innerHTML=rows.map(d=>`
+    <div class="dbar">
+      <span class="nm" style="color:${d.hex}">${d.c}</span>
+      <div class="track2"><i style="width:${(d.drop/maxDrop*100).toFixed(1)}%;background:${d.hex}"></i></div>
+      <span class="val">跌 <b>${d.drop.toFixed(1)}%</b> ｜ ≤${d.price.toLocaleString()} 元/㎡</span>
+    </div>`).join("");
+  document.getElementById("dropTitle").textContent=`降至${TARGETS[k].label}所需房价跌幅（租金不变）`;
+  document.getElementById("dropNote").innerHTML=
+    `<b>测算前提：</b>月租金维持当前水平不变，仅通过房价下跌使指标进入合理区间；目标房价 = 对应门槛测算值。${TARGETS[k].desc}。跌幅 =（现房价 − 目标房价）÷ 现房价。`;
+}
+document.querySelectorAll("#dropSeg button").forEach(btn=>{
+  btn.onclick=()=>{
+    state.dropMetric=btn.dataset.k;
+    document.querySelectorAll("#dropSeg button").forEach(b=>b.classList.toggle("active",b===btn));
+    renderDropChart();
+  };
+});
+
+// ====== 分析结论（随年份更新）======
+function renderAnalysis(){
+  const items=[];
+  const cur=CITY_NAMES.map(c=>{const r=DATA[c].rows.find(x=>x.year===state.year);return {c,r};});
+  const bestRet=[...cur].sort((a,b)=>b.r.return-a.r.return)[0];
+  const worstRet=[...cur].sort((a,b)=>a.r.return-b.r.return)[0];
+  const bestRatio=[...cur].sort((a,b)=>a.r.sale_ratio-b.r.sale_ratio)[0];
+  const worstRatio=[...cur].sort((a,b)=>b.r.sale_ratio-a.r.sale_ratio)[0];
+  const drops25=cur.map(x=>targetCalc(x.r.price,x.r.rent).r25.drop);
+  const drops300=cur.map(x=>targetCalc(x.r.price,x.r.rent).s300.drop);
+  const fmt=a=>`${Math.min(...a).toFixed(1)}%–${Math.max(...a).toFixed(1)}%`;
+  items.push(`<b>整体水平：</b>${state.year}年四大一线城市租售比均在 <b>648–923 个月</b> 区间，远高于 200–300 个月的合理上限；租金回报率普遍落在 <b>1.3%–1.85%</b>，低于 2.5%–3.0% 合理区间，显示一线房价相对租金偏高、单纯出租收益偏低。`);
+  items.push(`<b>回报率相对最高：</b>${bestRet.c}（${bestRet.r.return.toFixed(2)}%）；<b>最低：</b>${worstRet.c}（${worstRet.r.return.toFixed(2)}%）。租售比压力相对最小为 ${bestRatio.c}（${bestRatio.r.sale_ratio} 个月），压力最大为 ${worstRatio.c}（${worstRatio.r.sale_ratio} 个月）。`);
+  items.push(`<b>趋势：</b>2021–2023 年部分城市房价上行、回报率承压；2024 年起房价以价换量、租金跌幅相对缓和，回报率被动小幅修复，但仍未回到合理区间，深圳、北京回报率长期在四城中偏低。`);
+  items.push(`<b>达标跌幅测算（租金不变）：</b>若仅靠房价下跌，使回报率回到 2.5% 门槛，四城房价大致需跌 <b>${fmt(drops25)}</b>；使租售比回到 300 个月门槛，大致需跌 <b>${fmt(drops300)}</b>。两档差距较大，正源于题设回报率与租售比合理区间在严格换算下并不闭合（见上方口径提示）。`);
+  items.push(`<b>解读：</b>一线房产价值更多来自人口、产业与资产保值预期，而非租金现金流；若以出租回本为目的，当前一线住宅的租金回报吸引力有限，回报主要依赖价格预期与长期持有。`);
+  document.getElementById("analysisList").innerHTML=items.map(t=>`<li>${t}</li>`).join("");
+}
+
+// ====== 分段切换 ======
+document.getElementById("segRet").onclick=()=>{state.metric="return";syncSeg();renderChart();};
+document.getElementById("segRatio").onclick=()=>{state.metric="ratio";syncSeg();renderChart();};
+function syncSeg(){
+  document.getElementById("segRet").classList.toggle("active",state.metric==="return");
+  document.getElementById("segRatio").classList.toggle("active",state.metric==="ratio");
+}
+
+// ====== 主渲染 ======
+function render(){
+  const i=YEARS.indexOf(state.year);
+  document.getElementById("tlYear").innerHTML=`${state.year}<small>当前所选年份</small>`;
+  document.getElementById("slider").value=i;
+  document.getElementById("fill").style.width=(i/(YEARS.length-1)*100)+"%";
+  [...nodesEl.children].forEach((n,idx)=>n.classList.toggle("active",idx===i));
+  document.getElementById("prevBtn").disabled=i===0;
+  document.getElementById("nextBtn").disabled=i===YEARS.length-1;
+  renderCards(); renderChart(); renderDropChart(); renderAnalysis();
+}
+render();
+</script>
+</body>
+</html>

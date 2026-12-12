@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四大经济周期叠加动态图</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#141b30;
+    --line:#26314f;
+    --text:#e8edf7;
+    --muted:#8b97b5;
+    --kitchin:#38bdf8;
+    --juglar:#34d399;
+    --kuznets:#fbbf24;
+    --kontrad:#c084fc;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#1a2444 0%,var(--bg) 55%);
+    color:var(--text);
+    min-height:100%;
+    padding:24px 16px 40px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+  header{text-align:center;margin-bottom:22px;}
+  header h1{font-size:26px;font-weight:900;letter-spacing:1px;}
+  header p{margin-top:8px;color:var(--muted);font-size:14px;line-height:1.7;}
+
+  .stage{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:16px 12px 10px;
+    box-shadow:0 20px 50px rgba(0,0,0,.35);
+  }
+  .canvas-box{position:relative;width:100%;}
+  canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;}
+  canvas.grab{cursor:grab;}
+  canvas.grabbing{cursor:grabbing;}
+
+  .legend-note{
+    display:flex;flex-wrap:wrap;gap:18px;padding:10px 10px 0;font-size:12px;color:var(--muted);
+  }
+  .legend-note span{display:inline-flex;align-items:center;gap:6px;}
+  .key{width:18px;height:0;border-top:2px solid;display:inline-block;}
+  .key.solid{border-top-style:solid;border-color:#fff;}
+  .key.dash{border-top-style:dashed;border-color:#38bdf8;}
+
+  .controls{
+    display:flex;flex-wrap:wrap;align-items:center;gap:14px;
+    padding:12px 10px 4px;
+  }
+  .btn{
+    background:#223055;color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:8px 16px;font-size:14px;cursor:pointer;
+    font-family:inherit;transition:.2s;
+  }
+  .btn:hover{background:#2c3d68;}
+  .btn.primary{background:#2563eb;border-color:#3b82f6;}
+  .speed{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;}
+  .speed input{width:140px;accent-color:#3b82f6;}
+  .clock{margin-left:auto;font-size:14px;color:var(--muted);}
+  .clock b{color:var(--text);font-variant-numeric:tabular-nums;}
+
+  .legend{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px;
+  }
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;position:relative;overflow:hidden;
+  }
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);}
+  .card .name{font-weight:700;font-size:15px;}
+  .card .alias{color:var(--muted);font-size:12px;margin-top:2px;}
+  .card .period{margin-top:10px;font-size:13px;color:var(--text);}
+  .card .period b{color:var(--c);}
+  .card .drive{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.6;}
+  .card .stage-tag{
+    margin-top:10px;display:inline-flex;align-items:center;gap:6px;
+    font-size:12px;border:1px solid var(--line);border-radius:999px;
+    padding:4px 10px;color:var(--c);background:rgba(255,255,255,.03);
+  }
+  .card .now-pos{margin-top:8px;font-size:12px;color:var(--text);line-height:1.6;}
+  .card .now-pos b{color:var(--c);}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--c);display:inline-block;}
+
+  @media (max-width:860px){
+    .legend{grid-template-columns:repeat(2,1fr);}
+    header h1{font-size:21px;}
+    .clock{margin-left:0;width:100%;}
+  }
+  @media (max-width:520px){
+    .legend{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>四大经济周期 · 叠加动态图</h1>
+    <p>白色实线为固定的「当前时间线」，对应 2026 年，标出四个周期的现状位置；蓝色虚线为可拖动时间线，按住左右拖动（按年定位），查看任意年份各周期所处的阶段与走向。</p>
+  </header>
+
+  <div class="stage">
+    <div class="canvas-box">
+      <canvas id="chart" class="grab"></canvas>
+    </div>
+    <div class="legend-note">
+      <span><i class="key solid"></i> 当前时间线（2026 · 固定）</span>
+      <span><i class="key dash"></i> 可拖动时间线（按住左右拖动）</span>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="playBtn">暂停</button>
+      <button class="btn" id="resetBtn">回到 2026</button>
+      <label class="speed">速度
+        <input type="range" id="speed" min="0.3" max="3" step="0.1" value="1">
+      </label>
+      <div class="clock">拖动线 <b id="clock">2026年</b> ｜ 当前线固定 <b>2026年</b></div>
+    </div>
+  </div>
+
+  <div class="legend" id="legend"></div>
+</div>
+
+<script>
+const TMAX = 110;      // 画布时间跨度（年）
+const T_NOW = 60;      // 固定当前时间线位置（年）
+const YEAR_NOW = 2026; // 当前线对应的实际年份
+
+// t（相对年）→ 实际年份
+function yearOf(t){ return YEAR_NOW + Math.round(t - T_NOW); }
+
+const CYCLES = [
+  {
+    name:"基钦周期", alias:"库存周期", period:3.5, color:"#38bdf8",
+    phase:1.102,   // 谷底右侧抬头，视觉向上走
+    currentStage:"复苏 · 底部抬头 ↑",
+    nowPos:"库存波动触底后回升，短期行业景气边际改善。",
+    drive:"管库存波动，判断短期行业景气与跳槽时机，当前已从底部抬头、向上回升。"
+  },
+  {
+    name:"朱格拉周期", alias:"设备周期", period:10, color:"#34d399",
+    phase:-2.600,  // 上升段，视觉向上走
+    currentStage:"繁荣 · 新赛道向上 ↑",
+    nowPos:"传统产能更新偏慢，算力、机器人、新能源等新设备赛道向上。",
+    drive:"管厂房、设备更新，关乎赛道选择；算力、机器人、新能源等新赛道向上。"
+  },
+  {
+    name:"库兹涅茨周期", alias:"地产周期", period:20, color:"#fbbf24",
+    phase:-0.550,  // 下降段，视觉向下走
+    currentStage:"衰退 · 下半场分化 ↓",
+    nowPos:"地产走下半场，楼市分化，一线偏稳、二三线偏弱。",
+    drive:"绑定城镇化、房地产，牵动数十个上下游行业；现走下半场，楼市分化，一线偏稳、二三线偏弱。"
+  },
+  {
+    name:"康波周期", alias:"技术周期", period:55, color:"#c084fc",
+    phase:-0.021,  // 低位缓降磨底
+    currentStage:"萧条 · 红利耗尽 ↓",
+    nowPos:"上一轮技术红利逐步耗尽，长期增长放缓，等待新技术突破。",
+    drive:"由技术革命驱动，一项新技术带动一轮长期增长；技术红利耗尽后增长放缓。"
+  }
+];
+
+// 阶段文案映射
+const STAGES = {
+  recovery:  { label:"复苏 · 底部抬头", text:"触底后回升，短期景气边际改善。" },
+  boom:      { label:"繁荣 · 上行",     text:"景气上行，赛道扩张，需求走强。" },
+  recession: { label:"衰退 · 下行",     text:"动能回落，行业开始分化。" },
+  depression:{ label:"萧条 · 探底",     text:"底部磨底，等待下一轮转机。" }
+};
+
+// 图例卡片（阶段与位置随拖动线实时更新）
+const legendEl = document.getElementById("legend");
+CYCLES.forEach((c,i)=>{
+  const card = document.createElement("div");
+  card.className = "card";
+  card.style.setProperty("--c", c.color);
+  card.innerHTML = `
+    <div class="name"><span class="dot"></span> ${c.name}</div>
+    <div class="alias">${c.alias}</div>
+    <div class="period">一轮约 <b>${c.period} 年</b></div>
+    <div class="stage-tag" id="tag-${i}">—</div>
+    <div class="now-pos" id="pos-${i}">—</div>
+    <div class="drive">${c.drive}</div>`;
+  legendEl.appendChild(card);
+});
+
+const canvas = document.getElementById("chart");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0, DPR = Math.max(1, window.devicePixelRatio || 1);
+
+function resize(){
+  const box = canvas.parentElement;
+  const cssW = box.clientWidth;
+  const cssH = Math.max(380, Math.min(540, cssW * 0.54));
+  canvas.style.height = cssH + "px";
+  W = cssW; H = cssH;
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+const BASE = [0.20, 0.40, 0.60, 0.80];
+const AMP = 0.08;
+
+function yOf(cyc, i, t){
+  const phase = 2 * Math.PI * (t / cyc.period) + cyc.phase;
+  return BASE[i] * H + Math.sin(phase) * AMP * H;
+}
+
+// 阶段判定（canvas y 向下：cos<0 视觉上升，cos>0 视觉下降）
+function stageOf(cyc, t){
+  const phase = 2 * Math.PI * (t / cyc.period) + cyc.phase;
+  const s = Math.sin(phase);
+  const cos = Math.cos(phase);
+  const dir = cos < 0 ? "↑" : "↓";
+  let key;
+  if (cos < 0 && s > 0) key = "recovery";
+  else if (cos < 0 && s <= 0) key = "boom";
+  else if (cos >= 0 && s <= 0) key = "recession";
+  else key = "depression";
+  return { key, label: STAGES[key].label, dir };
+}
+
+let nowT = T_NOW;     // 可拖动线位置
+let playing = true;
+let speed = 1;
+let last = performance.now();
+let pulse = 0;
+let dragging = false;
+
+const playBtn = document.getElementById("playBtn");
+const resetBtn = document.getElementById("resetBtn");
+const speedEl = document.getElementById("speed");
+const clockEl = document.getElementById("clock");
+
+playBtn.addEventListener("click", ()=>{
+  playing = !playing;
+  playBtn.textContent = playing ? "暂停" : "播放";
+});
+resetBtn.addEventListener("click", ()=>{ nowT = T_NOW; });
+speedEl.addEventListener("input", ()=>{ speed = parseFloat(speedEl.value); });
+
+function xOf(t){ return (t / TMAX) * W; }
+
+// ---- 拖拽交互（作用于可拖动线，按年取整） ----
+function tFromEvent(e){
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const t = (x / rect.width) * TMAX;
+  return Math.round(Math.max(0, Math.min(TMAX, t)));
+}
+canvas.addEventListener("pointerdown", (e)=>{
+  dragging = true;
+  canvas.classList.remove("grab");
+  canvas.classList.add("grabbing");
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  nowT = tFromEvent(e);
+  playing = false;
+  playBtn.textContent = "播放";
+});
+canvas.addEventListener("pointermove", (e)=>{
+  if (!dragging) return;
+  nowT = tFromEvent(e);
+});
+function endDrag(e){
+  if (!dragging) return;
+  dragging = false;
+  canvas.classList.remove("grabbing");
+  canvas.classList.add("grab");
+  try{ canvas.releasePointerCapture(e.pointerId); }catch(err){}
+}
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+function drawGrid(){
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,.06)";
+  ctx.lineWidth = 1;
+  BASE.forEach(b=>{
+    ctx.beginPath();
+    ctx.moveTo(0, b*H);
+    ctx.lineTo(W, b*H);
+    ctx.stroke();
+  });
+  ctx.fillStyle = "#8b97b5";
+  ctx.font = "11px 'Noto Sans SC',sans-serif";
+  for(let yr=0; yr<=TMAX; yr+=20){
+    const x = xOf(yr);
+    ctx.beginPath();
+    ctx.moveTo(x, 14);
+    ctx.lineTo(x, H-10);
+    ctx.strokeStyle = "rgba(255,255,255,.05)";
+    ctx.stroke();
+    ctx.fillText(yearOf(yr) + "年", x + 4, H - 6);
+  }
+  ctx.restore();
+}
+
+function drawCurve(cyc, i){
+  ctx.save();
+  ctx.strokeStyle = cyc.color;
+  ctx.lineWidth = 2.2;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  for(let tt=0; tt<=TMAX; tt+=0.25){
+    const x = xOf(tt);
+    const y = yOf(cyc, i, tt);
+    if (tt===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 固定当前时间线（白色实线）+ 现状实心圆点
+function drawNowLine(){
+  const x = xOf(T_NOW);
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,.85)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, 16);
+  ctx.lineTo(x, H-12);
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "600 12px 'Noto Sans SC',sans-serif";
+  const label = "当前 · " + YEAR_NOW + "年";
+  const lw = ctx.measureText(label).width;
+  let lx = x + 6;
+  if (lx + lw > W - 4) lx = x - lw - 6;
+  ctx.fillText(label, lx, 26);
+  ctx.restore();
+
+  CYCLES.forEach((cyc, i)=>{
+    const y = yOf(cyc, i, T_NOW);
+    const r = 8;
+    const ringR = r + 7 + Math.sin(pulse)*3;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, ringR, 0, Math.PI*2);
+    ctx.fillStyle = cyc.color + "33";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = cyc.color;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+    // 现状阶段标签（右侧）
+    ctx.fillStyle = cyc.color;
+    ctx.font = "600 11px 'Noto Sans SC',sans-serif";
+    let tx = x + 14;
+    const tw = ctx.measureText(cyc.currentStage).width;
+    if (tx + tw > W - 4) tx = x - tw - 14;
+    ctx.fillText(cyc.currentStage, tx, y + 4);
+    ctx.restore();
+  });
+}
+
+// 可拖动时间线（蓝色虚线）+ 实时阶段圆点
+function drawDragLine(){
+  const x = xOf(nowT);
+  ctx.save();
+  ctx.strokeStyle = "#38bdf8";
+  ctx.globalAlpha = 0.7;
+  ctx.setLineDash([6,5]);
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x, 16);
+  ctx.lineTo(x, H-12);
+  ctx.stroke();
+  // 顶部年份标签
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "600 12px 'Noto Sans SC',sans-serif";
+  const ylabel = yearOf(nowT) + "年";
+  const yw = ctx.measureText(ylabel).width;
+  let yx = x - yw - 6;
+  if (yx < 4) yx = x + 6;
+  ctx.fillText(ylabel, yx, 26);
+  ctx.restore();
+
+  CYCLES.forEach((cyc, i)=>{
+    const y = yOf(cyc, i, nowT);
+    const r = 6;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI*2);
+    ctx.fillStyle = cyc.color + "55";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#38bdf8";
+    ctx.stroke();
+    const st = stageOf(cyc, nowT);
+    const tag = st.label + " " + st.dir;
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "600 11px 'Noto Sans SC',sans-serif";
+    const tw = ctx.measureText(tag).width;
+    let tx = x - tw - 14;
+    if (tx < 4) tx = x + 14;
+    ctx.fillText(tag, tx, y + 4);
+    ctx.restore();
+  });
+}
+
+function updateCards(){
+  CYCLES.forEach((c,i)=>{
+    const st = stageOf(c, nowT);
+    const tag = document.getElementById("tag-"+i);
+    const pos = document.getElementById("pos-"+i);
+    if (tag) tag.textContent = yearOf(nowT) + " 当前：" + st.label + " " + st.dir;
+    if (pos) pos.innerHTML = "当前位置：<b>" + STAGES[st.key].text + "</b>";
+  });
+}
+
+function frame(now){
+  const dt = (now - last) / 1000;
+  last = now;
+  if (playing && !dragging){
+    nowT += dt * speed * 6;
+    if (nowT > TMAX) nowT = 0;
+  }
+  pulse += dt * 3;
+
+  ctx.clearRect(0,0,W,H);
+  drawGrid();
+  CYCLES.forEach((c,i)=>drawCurve(c,i));
+  drawNowLine();
+  drawDragLine();
+  clockEl.textContent = yearOf(nowT) + "年";
+  updateCards();
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
